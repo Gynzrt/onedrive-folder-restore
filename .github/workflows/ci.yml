@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build
+        run: dotnet build -c Release
+
+      # Includes the Cloud Files API tests, which register a temporary sync root
+      # under the runner's user profile (no Microsoft account involved).
+      - name: Test
+        run: dotnet test -c Release --no-build --logger "trx;LogFileName=results.trx" --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+
+      - name: Publish portable build
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.1.0' }
+          ./build/publish.ps1 -Version $version
+
+      - name: Smoke test portable exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem artifacts -Recurse -Filter ofr.exe | Select-Object -First 1
+          & $exe.FullName scan --lang en
+          if ($LASTEXITCODE -ne 0) { throw "ofr scan exited with $LASTEXITCODE" }
+          & $exe.FullName --bogus
+          if ($LASTEXITCODE -ne 2) { throw "expected usage error exit code 2, got $LASTEXITCODE" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneDriveFolderRestore-win-x64
+          path: artifacts/*.zip*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: OneDriveFolderRestore-win-x64
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" *.zip *.sha256 --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "Portable build for Windows 10/11 x64. Verify with the .sha256 file. Not code-signed."

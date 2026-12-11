@@ -15,6 +15,7 @@ public sealed class Strings(Language language)
             "Safely copies your Desktop, Documents and Pictures out of OneDrive back to this PC. Nothing is deleted or overwritten.",
             "Copy an toàn Desktop, Documents, Pictures từ OneDrive về lại máy. Không xoá, không ghi đè file nào."),
         ["Scan"] = ("1. Scan (read-only)", "1. Quét (chỉ đọc)"),
+        ["ChooseManual"] = ("Choose folders manually…", "Chọn thư mục thủ công…"),
         ["Preview"] = ("2. Preview (dry run)", "2. Xem trước (chạy thử)"),
         ["Copy"] = ("3. Copy", "3. Copy"),
         ["Cancel"] = ("Cancel", "Huỷ"),

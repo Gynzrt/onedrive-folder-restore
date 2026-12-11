@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OneDriveFolderRestore</AssemblyName>
+    <RootNamespace>OneDriveFolderRestore.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\OneDriveFolderRestore.Core\OneDriveFolderRestore.Core.csproj" />
+  </ItemGroup>
+</Project>

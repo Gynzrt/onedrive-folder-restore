@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/OneDriveFolderRestore.App/OneDriveFolderRestore.App.csproj" />
     <Project Path="src/OneDriveFolderRestore.Cli/OneDriveFolderRestore.Cli.csproj" />
     <Project Path="src/OneDriveFolderRestore.Core/OneDriveFolderRestore.Core.csproj" />
   </Folder>

@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/OneDriveFolderRestore.Core/OneDriveFolderRestore.Core.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OneDriveFolderRestore.Tests/OneDriveFolderRestore.Tests.csproj" />
+  </Folder>
 </Solution>

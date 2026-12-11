@@ -156,7 +156,7 @@ internal sealed class CliApp(RestoreService service, TextWriter output, TextRead
             foreach (var item in plan.Items)
             {
                 var target = item.TargetPath is null || item.Action == PlannedAction.SkipConflict ? string.Empty : $" -> {item.TargetPath}";
-                output.WriteLine($"  [{text.Of(item.Action)}] {item.File.Source.FullPath}{target}");
+                output.WriteLine($"  [{text.Describe(item)}] {item.File.Source.FullPath}{target}");
             }
 
             output.WriteLine();

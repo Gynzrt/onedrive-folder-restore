@@ -319,7 +319,7 @@ internal sealed class MainForm : Form
         fileList.Items.Clear();
         foreach (var item in current.Items)
         {
-            var row = new ListViewItem(text.Of(item.Action));
+            var row = new ListViewItem(text.Describe(item));
             row.SubItems.Add(item.File.Source.FullPath);
             row.SubItems.Add(item.WillCopy ? item.TargetPath : string.Empty);
             if (item.NeedsDownload)

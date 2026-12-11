@@ -40,6 +40,7 @@ public sealed class Strings(Language language)
         ["PlanSummary"] = (
             "{0} file(s) to copy ({1}), {2} to download first ({3}), {4} already identical or skipped.",
             "{0} file sẽ copy ({1}), {2} file cần tải về trước ({3}), {4} file giống hệt hoặc bỏ qua."),
+        ["CompareFirstTag"] = ("unless identical", "trừ khi giống hệt"),
         ["PlanCompareNote"] = (
             "{0} of these already exist on this PC with the same size: they are compared by SHA-256 first and not copied again if identical.",
             "Trong đó {0} file đã có trên máy với cùng kích thước: sẽ so SHA-256 trước, giống hệt thì không copy lại."),
@@ -110,6 +111,10 @@ public sealed class Strings(Language language)
     public string Of(Enum value) => EnumTable.TryGetValue(value, out var pair) ? Pick(pair) : value.ToString();
 
     public string FolderLabel(FolderPair folder) => folder.Kind is { } kind ? Of(kind) : folder.Label;
+
+    /// <summary>Label of a planned item; same-size files on the PC are compared first and may be skipped.</summary>
+    public string Describe(PlanItem item) =>
+        item.CompareBeforeCopy && item.WillCopy ? $"{Of(item.Action)} ({this["CompareFirstTag"]})" : Of(item.Action);
 
     public static string Bytes(long bytes)
     {

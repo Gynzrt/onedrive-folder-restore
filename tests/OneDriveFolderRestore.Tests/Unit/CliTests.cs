@@ -86,6 +86,9 @@ public class CliTests
         var (_, output) = Run(string.Empty, "plan", "--lang", "en");
 
         Assert.Contains("1 of these already exist on this PC with the same size", output);
+        Assert.Contains("[Will copy with new name (unless identical)]", RunList());
+
+        string RunList() => Run(string.Empty, "plan", "--list", "--lang", "en").Output;
     }
 
     [Fact]

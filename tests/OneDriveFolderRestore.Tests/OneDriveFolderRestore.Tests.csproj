@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\OneDriveFolderRestore.Core\OneDriveFolderRestore.Core.csproj" />
+    <ProjectReference Include="..\..\src\OneDriveFolderRestore.Cli\OneDriveFolderRestore.Cli.csproj" />
   </ItemGroup>
 </Project>

@@ -83,6 +83,26 @@ public class ExecutorTests
     }
 
     [Fact]
+    public void Never_deletes_a_temporary_name_that_another_program_created()
+    {
+        fs.AddFile(Src + @"\a.txt", "data");
+        var foreign = Dst + @"\a.txt.ofr-partial";
+        fs.BeforeOpenRead = path =>
+        {
+            if (path == Src + @"\a.txt" && !fs.Files.ContainsKey(foreign))
+            {
+                fs.AddFile(foreign, "not ours"); // appears between the name check and CreateNew
+            }
+        };
+
+        var o = Assert.Single(Run().Outcomes);
+
+        Assert.Equal(OutcomeKind.Failed, o.Kind);
+        Assert.Equal("not ours", fs.ReadText(foreign));
+        Assert.Empty(fs.Deleted);
+    }
+
+    [Fact]
     public void Rerun_recognises_a_copy_made_earlier_under_a_new_name()
     {
         fs.AddFile(Src + @"\r.txt", "from onedrive");

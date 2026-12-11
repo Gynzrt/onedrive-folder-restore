@@ -26,6 +26,9 @@ internal sealed class FakeFileSystem : IFileSystem
     /// <summary>Called after a file has been fully read through <see cref="OpenRead"/>.</summary>
     public Action<string>? AfterRead { get; set; }
 
+    /// <summary>Called when a file is opened for reading, before anything is returned.</summary>
+    public Action<string>? BeforeOpenRead { get; set; }
+
     /// <summary>Called right before a rename, to simulate another program creating the target.</summary>
     public Action<string>? BeforeMove { get; set; }
 
@@ -75,6 +78,7 @@ internal sealed class FakeFileSystem : IFileSystem
 
     public Stream OpenRead(string path)
     {
+        BeforeOpenRead?.Invoke(path);
         var file = Files[path];
         if (CloudAttributes.IsContentNotLocal(file.Attributes))
         {

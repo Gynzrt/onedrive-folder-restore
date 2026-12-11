@@ -152,12 +152,17 @@ public sealed class CopyExecutor(IFileSystem fileSystem, ICloudFileDownloader do
 
         var temp = TemporaryPathFor(target);
         string sourceHash;
+
+        // Set only once CreateNew has succeeded: if the name was taken by someone else in the
+        // meantime, that file is not ours and must never be deleted.
+        var createdTemp = false;
         try
         {
             using (var input = fileSystem.OpenRead(source.FullPath))
             using (var output = fileSystem.CreateNew(temp))
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
+                createdTemp = true;
                 var buffer = new byte[BufferSize];
                 int read;
                 while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
@@ -209,7 +214,11 @@ public sealed class CopyExecutor(IFileSystem fileSystem, ICloudFileDownloader do
         }
         catch
         {
-            TryDeleteTemporary(temp);
+            if (createdTemp)
+            {
+                TryDeleteTemporary(temp);
+            }
+
             throw;
         }
     }

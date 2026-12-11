@@ -176,7 +176,7 @@ public sealed class PhysicalCopyTests : IDisposable
             Run(journal: journal);
         }
 
-        var lines = File.ReadAllLines(journalPath).Select(l => JsonDocument.Parse(l).RootElement).ToList();
+        var lines = File.ReadAllLines(journalPath).Select(l => JsonElement.Parse(l)).ToList();
         Assert.Equal("run-started", lines[0].GetProperty("event").GetString());
         Assert.Equal("run-finished", lines[^1].GetProperty("event").GetString());
         var copied = lines.Single(l => l.GetProperty("event").GetString() == "file" && l.GetProperty("outcome").GetString() == "Copied");

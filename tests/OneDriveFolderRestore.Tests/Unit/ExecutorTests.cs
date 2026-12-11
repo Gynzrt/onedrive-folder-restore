@@ -83,6 +83,21 @@ public class ExecutorTests
     }
 
     [Fact]
+    public void Rerun_recognises_a_copy_made_earlier_under_a_new_name()
+    {
+        fs.AddFile(Src + @"\r.txt", "from onedrive");
+        fs.AddFile(Dst + @"\r.txt", "local");
+        fs.AddFile(Dst + @"\r (OneDrive).txt", "something else!");
+        fs.AddFile(Dst + @"\r (OneDrive 3).txt", "from onedrive");
+
+        var o = Assert.Single(Run().Outcomes);
+
+        Assert.Equal(OutcomeKind.AlreadyPresentIdentical, o.Kind);
+        Assert.Equal(Dst + @"\r (OneDrive 3).txt", o.WrittenPath);
+        Assert.False(fs.Files.ContainsKey(Dst + @"\r (OneDrive 2).txt"));
+    }
+
+    [Fact]
     public void Skip_policy_leaves_destination_untouched()
     {
         fs.AddFile(Src + @"\r.txt", "from onedrive");

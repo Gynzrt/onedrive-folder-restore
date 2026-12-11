@@ -51,6 +51,15 @@ public sealed class CopyPlanner(IFileSystem fileSystem)
         return new CopyPlan(options, scans, items, drives, blockers);
     }
 
+    /// <summary>
+    /// True when the original name, or a "(OneDrive n)" copy from an earlier run, has the same size.
+    /// The executor then compares hashes and skips the copy if the content is identical.
+    /// </summary>
+    private bool MayAlreadyBeThere(ScannedFile file, PlanOptions options) =>
+        ConflictNaming.ExistingCandidates(file.DestinationPath, options.RenameLabel, fileSystem.PathExists)
+            .Select(fileSystem.TryGetFile)
+            .Any(e => e is { IsCloudOnly: false } && e.Length == file.Source.Length);
+
     private static void Add(Dictionary<string, long> needs, string path, long bytes)
     {
         var root = Path.GetPathRoot(Path.GetFullPath(path)) ?? path;
@@ -74,7 +83,7 @@ public sealed class CopyPlanner(IFileSystem fileSystem)
             return new PlanItem(file, PlannedAction.Copy, file.DestinationPath, false);
         }
 
-        var compare = file.Destination == DestinationStatus.ExistsSameSize;
+        var compare = MayAlreadyBeThere(file, options);
         if (options.Conflicts == ConflictPolicy.Skip)
         {
             // Still compare when sizes match, so the report can say "already there" instead of "skipped".

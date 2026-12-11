@@ -120,21 +120,16 @@ public sealed class CopyExecutor(IFileSystem fileSystem, ICloudFileDownloader do
 
             if (item.CompareBeforeCopy)
             {
-                var existing = fileSystem.TryGetFile(item.File.DestinationPath);
-                if (existing is { IsCloudOnly: false } && existing.Length == source.Length)
+                var identical = FindIdenticalCopy(item, source, options, ct);
+                if (identical is not null)
                 {
-                    var sourceHash = HashFile(source.FullPath, ct);
-                    var existingHash = HashFile(existing.FullPath, ct);
-                    if (sourceHash == existingHash)
-                    {
-                        return new CopyOutcome(item, OutcomeKind.AlreadyPresentIdentical, existing.FullPath, sourceHash, existingHash, downloaded);
-                    }
+                    return new CopyOutcome(item, OutcomeKind.AlreadyPresentIdentical, identical.Value.Path, identical.Value.Hash, identical.Value.Hash, downloaded);
                 }
+            }
 
-                if (item.Action == PlannedAction.SkipConflict)
-                {
-                    return new CopyOutcome(item, OutcomeKind.SkippedConflict, null, null, null, downloaded);
-                }
+            if (item.Action == PlannedAction.SkipConflict)
+            {
+                return new CopyOutcome(item, OutcomeKind.SkippedConflict, null, null, null, downloaded);
             }
 
             return CopyVerified(item, source, options, downloaded, ct);
@@ -217,6 +212,34 @@ public sealed class CopyExecutor(IFileSystem fileSystem, ICloudFileDownloader do
             TryDeleteTemporary(temp);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Looks for a file with identical content at the original name or, unless conflicts are skipped,
+    /// at a "(OneDrive n)" name left by an earlier run. Only same-size local files are hashed.
+    /// </summary>
+    private (string Path, string Hash)? FindIdenticalCopy(PlanItem item, FileEntry source, PlanOptions options, CancellationToken ct)
+    {
+        var candidates = options.Conflicts == ConflictPolicy.Skip
+            ? [item.File.DestinationPath]
+            : ConflictNaming.ExistingCandidates(item.File.DestinationPath, options.RenameLabel, fileSystem.PathExists);
+        string? sourceHash = null;
+        foreach (var candidate in candidates)
+        {
+            var existing = fileSystem.TryGetFile(candidate);
+            if (existing is not { IsCloudOnly: false } || existing.Length != source.Length)
+            {
+                continue;
+            }
+
+            sourceHash ??= HashFile(source.FullPath, ct);
+            if (HashFile(existing.FullPath, ct) == sourceHash)
+            {
+                return (existing.FullPath, sourceHash);
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

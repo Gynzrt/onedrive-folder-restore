@@ -76,6 +76,19 @@ public sealed class PhysicalCopyTests : IDisposable
     }
 
     [Fact]
+    public void Second_run_does_not_duplicate_renamed_copies()
+    {
+        temp.Write(@"OneDrive\Desktop\ghi chú.txt", "bản OneDrive");
+        temp.Write(@"Desktop\ghi chú.txt", "bản trên máy");
+        Run();
+
+        var (_, second) = Run();
+
+        Assert.Equal(OutcomeKind.AlreadyPresentIdentical, Assert.Single(second.Outcomes).Kind);
+        Assert.Equal(2, Directory.GetFiles(dst).Length);
+    }
+
+    [Fact]
     public void Preserves_timestamps_and_read_only_attribute()
     {
         var file = temp.Write(@"OneDrive\Desktop\old.txt", "old");

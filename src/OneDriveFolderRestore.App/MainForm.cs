@@ -429,7 +429,10 @@ internal sealed class MainForm : Form
     {
         if (lastLog is not null && File.Exists(lastLog))
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{lastLog}\"") { UseShellExecute = true })?.Dispose();
+            // Full path to Windows' own explorer.exe, no shell lookup; the log path is our own file.
+            var explorer = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Windows), "explorer.exe");
+            // Windows paths cannot contain '"', so quoting the path is enough.
+            Process.Start(new ProcessStartInfo(explorer, $"/select,\"{lastLog}\"") { UseShellExecute = false })?.Dispose();
         }
     }
 

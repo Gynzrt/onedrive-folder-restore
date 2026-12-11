@@ -1,0 +1,32 @@
+name: Real OneDrive test report
+description: Tell us how the tool behaved on a real OneDrive setup (it works or it doesn't, both help)
+labels: [field-report]
+body:
+  - type: markdown
+    attributes:
+      value: Automated tests cannot sign in to OneDrive, so reports from real PCs are how this tool gets better. Please remove personal names and paths.
+  - type: dropdown
+    id: scenario
+    attributes:
+      label: Scenario
+      options:
+        - Folder backup still on
+        - Folder backup turned off, files left in OneDrive
+        - Online-only files present
+        - OneDrive paused or not running
+        - Work or school account
+        - Non-English Windows
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options: [Worked as described, Partly worked, Did not work]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details

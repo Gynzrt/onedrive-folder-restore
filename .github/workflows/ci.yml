@@ -63,12 +63,29 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write      # create the GitHub release
+      id-token: write      # sign the build provenance attestation
+      attestations: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/release-notes
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: OneDriveFolderRestore-win-x64
+          path: dist
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: dist/*.zip
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" *.zip *.sha256 --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "Portable build for Windows 10/11 x64. Verify with the .sha256 file. Not code-signed."
+        run: |
+          notes="docs/release-notes/${GITHUB_REF_NAME}.md"
+          [ -f "$notes" ] || { echo "missing $notes"; exit 1; }
+          cp "$notes" notes.md
+          printf '\n### SHA-256\n```\n%s\n```\n' "$(cat dist/*.sha256)" >> notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --repo "$GITHUB_REPOSITORY" \
+            --title "OneDrive Folder Restore ${GITHUB_REF_NAME}" --notes-file notes.md

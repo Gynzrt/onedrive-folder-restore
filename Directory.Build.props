@@ -9,7 +9,9 @@
     <Version>0.1.0</Version>
     <Authors>onedrive-folder-restore contributors</Authors>
     <Product>OneDrive Folder Restore</Product>
-    <Copyright>Copyright (c) 2026 onedrive-folder-restore contributors</Copyright>
+    <Description>Safely copies OneDrive-backed Desktop, Documents and Pictures back to the PC.</Description>
+    <Copyright>Copyright (c) 2026 onedrive-folder-restore contributors. MIT License.</Copyright>
+    <RepositoryUrl>https://github.com/Gynzrt/onedrive-folder-restore</RepositoryUrl>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
   </PropertyGroup>
 </Project>

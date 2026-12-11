@@ -1,36 +1,139 @@
-# OneDrive Folder Restore
+# OneDrive Folder Restore — Bring Your Files Back Safely
 
-[![CI](https://github.com/OWNER/onedrive-folder-restore/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/onedrive-folder-restore/actions/workflows/ci.yml)
+[![CI](https://github.com/Gynzrt/onedrive-folder-restore/actions/workflows/ci.yml/badge.svg)](https://github.com/Gynzrt/onedrive-folder-restore/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/Gynzrt/onedrive-folder-restore)](https://github.com/Gynzrt/onedrive-folder-restore/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Windows 10/11 x64](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4)
+
+A free, portable Windows tool that **copies** your Desktop, Documents and Pictures out of OneDrive and back onto your PC. You see a preview of every file first. Each copy is checked with SHA-256, and no existing file is ever overwritten.
 
 **English** · [Tiếng Việt](#tiếng-việt)
 
-A small portable Windows tool that **copies** your Desktop, Documents and Pictures out of OneDrive and back onto the PC. Windows' "Back up folders" feature (Known Folder Move) can move these folders into OneDrive. If you turn it off, the files are often left behind inside OneDrive, and some of them exist only in the cloud. This tool brings them back safely.
+![OneDrive Folder Restore after a copy: 10 files copied, 1 kept under a new name, 1 already identical (demo data)](docs/images/main-window.png)
 
-It **never deletes, moves or overwrites** anything, and it **never changes OneDrive or Windows settings**.
+## The problem
+
+Windows can put your Desktop, Documents and Pictures folders *inside* OneDrive. This is OneDrive's **folder backup**, also called Known Folder Move. It is often switched on during Windows setup. Later, people want their files back on the PC for one of several reasons:
+
+* they are running out of OneDrive storage;
+* they are moving to another backup;
+* they are leaving OneDrive;
+* they simply want local folders again.
+
+How the files come back depends on how backup was stopped. Some files may already be on the PC, some only in OneDrive, and some only in the cloud. Copying them by hand in Explorer is a gamble:
+
+* names clash with files that are already on the PC;
+* "online-only" files are not really there;
+* nothing tells you whether every file arrived intact.
+
+**OneDrive Folder Restore** does this one job carefully and shows you exactly what it will do before it does it.
+
+### Try Microsoft's built-in option first
+
+If folder backup is **still on**, open OneDrive → Settings → **Sync and backup → Manage back up**, and turn the folder off. Current OneDrive versions then ask whether to keep the files *only on my PC* or *only in OneDrive* ([Microsoft's instructions](https://support.microsoft.com/en-us/office/back-up-your-documents-pictures-and-desktop-folders-with-onedrive-d61a7930-a6fb-4b95-b28a-6552e77c3057)). If that does what you need, you don't need this tool.
+
+This tool is for the other cases:
+
+* the files ended up **only in OneDrive**;
+* backup was stopped by unlinking or reinstalling OneDrive;
+* the PC already has files with the same names;
+* you want a **preview and a verified copy** before you touch anything.
+
+## Features
+
+* **Read-only scan.** Finds Desktop, Documents, Pictures, Music and Videos folders that are inside, or left behind in, your personal OneDrive. It counts files, sizes, cloud-only files and name clashes without opening any file.
+* **Dry-run preview.** Lists every file and what will happen to it. Nothing is written.
+* **Verified copy.**
+  * A SHA-256 hash is computed while reading, and the written file is read back and hashed again.
+  * The source must not change during the copy.
+  * Timestamps and the read-only, hidden and archive attributes are kept.
+* **No overwrites, no deletes.** If a different file with the same name exists, you choose between:
+  * **Keep both** (default): the OneDrive copy is saved as `name (OneDrive).ext`;
+  * **Skip**: only the file already on the PC is kept.
+
+  Identical files are recognised and not copied again, so running the tool twice is harmless.
+* **Cloud-only files** ("online-only" in Explorer) are detected and skipped by default. If you allow it, they are downloaded through the Windows Cloud Files API, checked again, and copied only once the content is really on disk.
+* **A log of every run.** One JSON line per file, with the outcome, both paths and both SHA-256 values.
+* **Window app and command line**, in **English and Vietnamese**.
+* **Portable.** Unzip and run. No installer, no .NET install, no administrator rights.
+
+## How it works
+
+**Scan → Preview → Copy → Verify**
+
+1. **Scan** reads folder locations from Windows and OneDrive settings (read-only) and lists the files inside.
+2. **Preview** decides, for every file, whether to copy it, copy it under a new name, skip it, or check it against an existing copy.
+3. **Copy** runs after you confirm. The answer **No** is the default.
+
+   ![Confirmation dialog: Copy 12 file(s) (13.7 MB) to this PC? Nothing in OneDrive will be deleted or changed, and no existing file will be overwritten.](docs/images/confirm-dialog.png)
+4. **Verify** happens for every file: write to a temporary file, compare SHA-256, then move it into place without overwriting. Any mismatch leaves the destination untouched and is reported.
+
+## What it will never do
+
+| | |
+|---|---|
+| Overwrite a file | New files are created with `CreateNew` and moved with `overwrite: false`. The file-system layer used by the copier has no overwrite method. |
+| Delete your files | The only delete call removes the tool's own `*.ofr-partial` temporary file, and only one created by the same run. |
+| Change OneDrive | It never stops, pauses, unlinks or reconfigures OneDrive. |
+| Change Windows | It never edits the registry. It never moves the Desktop/Documents/Pictures location back; that is a separate step you do yourself (see [After copying](#after-copying)). |
+| Touch work or school accounts | Microsoft 365 business accounts and admin-managed folders (policies such as `KFMSilentOptIn` or `KFMBlockOptOut`) are detected and reported as **not supported**. |
+| Phone home | It has no network code, no telemetry and no auto-update. The only download is the cloud-file download, done by Windows' own OneDrive, and only when you tick that option. |
+| Run out your disk | The copy is blocked if any target drive would have less than 512 MB left. |
 
 ## Download and run
 
-1. Download `OneDriveFolderRestore-<version>-win-x64.zip` from [Releases](../../releases). If there is no release yet, take the CI artifact or build it yourself (see below).
-2. Unzip it anywhere. Nothing needs installing, not even .NET.
-3. Run `OneDriveFolderRestore.exe` (window) or `ofr.exe` (command line).
+1. Download **`OneDriveFolderRestore-<version>-win-x64.zip`** from the [latest release](https://github.com/Gynzrt/onedrive-folder-restore/releases/latest).
+2. Optional: verify the download. The release lists the SHA-256 value; compare it with:
 
-The exe is not code-signed, so Windows SmartScreen may warn about it. Click **More info → Run anyway**, or check the SHA-256 shown next to the release first.
+   ```powershell
+   Get-FileHash .\OneDriveFolderRestore-0.1.0-win-x64.zip -Algorithm SHA256
+   ```
 
-### Window
+   Release files are built by GitHub Actions from the tagged source and carry a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). With the GitHub CLI you can check that the file was built by this repository:
 
-1. **Scan (read-only)** finds the folders that are inside OneDrive and shows file counts, sizes, cloud-only files and name clashes. It reads only metadata.
-2. **Preview (dry run)** lists every file and what will happen to it. Nothing is written.
-3. **Copy** asks for confirmation (No is the default). It then copies with verification and writes a log.
+   ```powershell
+   gh attestation verify .\OneDriveFolderRestore-0.1.0-win-x64.zip --repo Gynzrt/onedrive-folder-restore
+   ```
+3. Unzip anywhere and run **`OneDriveFolderRestore.exe`** (window) or **`ofr.exe`** (command line).
 
-Use **Choose folders manually…** to copy any folder pair, for example an old `OneDrive\Documents` to `D:\Documents`.
+The program is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info → Run anyway** only if the SHA-256 matches.
 
-### Command line
+### Using the window
 
-```
+1. Click **1. Scan (read-only)**. Folders inside OneDrive appear with file counts and sizes. Unsupported folders are greyed out and can't be selected.
+2. Choose what to do with name clashes, and whether cloud-only files may be downloaded.
+3. Click **2. Preview (dry run)** and check the list.
+4. Click **3. Copy**, confirm, and wait for the result. **Open log** shows the log file.
+
+Use **Choose folders manually…** for any other source and destination, for example an old `OneDrive\Documents` to `D:\Documents`.
+
+### Using the command line
+
+```text
 ofr scan                       read-only report
-ofr plan --list                dry run, lists every file
+ofr plan --list                dry run: list what would happen to every file
 ofr copy                       copy (asks y/N first)
 ofr copy --source "C:\Users\me\OneDrive\Documents" --dest "D:\Documents"
+```
+
+Example dry run on demo data:
+
+```text
+> ofr plan --source "S:\Users\Alex\OneDrive\Desktop" --dest "S:\Users\Alex\Desktop" --list
+
+== Desktop: Ready
+   From (OneDrive): S:\Users\Alex\OneDrive\Desktop
+   To (this PC): S:\Users\Alex\Desktop
+   Files: 12  Size: 13.7 MB  Cloud-only: 0 (0 B)  Same name: 2
+
+  [Will copy with new name] ...\OneDrive\Desktop\Budget 2026.xlsx -> ...\Desktop\Budget 2026 (OneDrive).xlsx
+  [Ignored (system file)] ...\OneDrive\Desktop\desktop.ini
+  [Will copy] ...\OneDrive\Desktop\Invoices\invoice-0141.pdf -> ...\Desktop\Invoices\invoice-0141.pdf
+  ...
+  [Will copy with new name (unless identical)] ...\OneDrive\Desktop\Project notes.docx -> ...\Desktop\Project notes (OneDrive).docx
+
+12 file(s) to copy (13.7 MB), 0 to download first (0 B), 1 already identical or skipped.
+1 of these already exist on this PC with the same size: they are compared by SHA-256 first and not copied again if identical.
 ```
 
 | Option | Meaning |
@@ -38,109 +141,117 @@ ofr copy --source "C:\Users\me\OneDrive\Documents" --dest "D:\Documents"
 | `--folder desktop,documents,pictures` | limit to some folders (also `music`, `videos`) |
 | `--conflict keep-both` (default) / `skip` | what to do when the PC already has a different file with the same name |
 | `--download-cloud-files` | download cloud-only files first (off by default) |
+| `--list` | with `plan`: list every file |
 | `--yes` | do not ask for confirmation |
-| `--lang vi` / `en` | language (default: Windows display language) |
+| `--lang en` / `vi` | language (default: the Windows display language) |
 
-Exit codes: `0` ok · `1` some files failed · `2` wrong usage · `3` blocked (not enough space, unsupported folder) · `4` user answered No.
+Exit codes:
 
-## Safety guarantees
-
-These are enforced in code and covered by tests:
-
-| Guarantee | How |
+| Code | Meaning |
 |---|---|
-| Never overwrites | New files are created with `CreateNew` and moved into place with `overwrite: false`. The file-system interface used by the copier has no overwrite or general delete method. |
-| Never deletes your files | The only delete call removes the tool's own `*.ofr-partial` temporary file, and it refuses any other path. |
-| Verified copies | SHA-256 is computed while reading, the written file is read back and hashed again, and the source must not have changed during the copy. Any mismatch leaves the destination untouched. |
-| Same-name files | **Keep both** (default): the OneDrive copy is saved as `name (OneDrive).ext`, then `(OneDrive 2)`… **Skip**: only the PC's file is kept. If the content is identical, nothing is copied. Running the tool again does not create duplicates. |
-| Cloud-only files | Detected from the file attributes without opening them, so scanning never triggers a download. They are skipped unless you tick **Download cloud-only files first**. Then they are downloaded with the Windows Cloud Files API (`CfHydratePlaceholder`), checked again, and only copied once the content is really local. |
-| Log | Every run writes a JSON Lines log under `%LOCALAPPDATA%\OneDriveFolderRestore\logs\`: one line per file with outcome, paths, size and both SHA-256 values. |
-| Read-only towards OneDrive/Windows | Registry and known-folder paths are only read. OneDrive is never stopped, paused, unlinked or reconfigured. |
-| Work/school and managed PCs | Work or school OneDrive accounts, and folders under admin policies such as `KFMSilentOptIn` or `KFMBlockOptOut`, are detected and reported as **not supported**. The tool does not touch them. |
-| Free space | The copy is blocked if any target drive would have less than 512 MB left. Downloads count on both the OneDrive drive and the destination drive. |
+| `0` | OK |
+| `1` | some files failed |
+| `2` | wrong usage |
+| `3` | blocked (not enough space, or an unsupported folder) |
+| `4` | you answered No |
 
-Also skipped: `desktop.ini`, `thumbs.db` and Office lock files `~$*`. Directory junctions and directory symlinks inside the OneDrive folder are never followed. A symbolic link to a *file* is read through, so its target's content is copied as a normal file.
+Logs are saved in `%LOCALAPPDATA%\OneDriveFolderRestore\logs\`.
 
-## What the tool does *not* do (yet)
+## After copying
 
-* It does not turn off "Back up folders" or move the Windows Desktop/Documents location back. Do that in OneDrive → Settings → Sync and backup → Manage back up. The tool reminds you when a folder is still redirected. Changing known-folder paths is deliberately out of scope for this first version.
-* It does not delete the copies left in OneDrive. After checking the result you can decide that yourself.
-* It does not support work/school (Microsoft 365 business) accounts or policy-managed PCs.
-* Only Windows 10/11 x64.
+The tool copies files. It does **not** switch OneDrive folder backup off and does **not** change where Windows' Desktop, Documents or Pictures point. If a folder is still redirected into OneDrive, the tool tells you, and you finish in OneDrive → Settings → Sync and backup → Manage back up.
+
+Check the copied files before you delete anything from OneDrive. The tool never deletes them for you.
+
+## Limitations
+
+* **Personal OneDrive accounts only.** Work and school accounts and policy-managed PCs are reported and left alone.
+* **English folder names.** Folders inside OneDrive are recognised by their English names (`Desktop`, `Documents`, `Pictures`, …). For localised names, use **Choose folders manually**.
+* **Links.** Directory junctions and symlinks inside the OneDrive folder are not followed. A symbolic link to a *file* is read through.
+* **Windows 10/11 x64 only.**
+* **Not code-signed**, so SmartScreen warns on first run.
+* **Size.** The download is large (about 78 MB zipped) because it bundles the .NET runtime so that nothing needs installing.
 
 ## Tests
 
-`dotnet test` runs 105 tests:
+`dotnet test` runs more than 100 tests. They run on every push in [GitHub Actions](https://github.com/Gynzrt/onedrive-folder-restore/actions/workflows/ci.yml).
 
-* **Unit tests** use an in-memory file system and fake OneDrive configuration. They cover discovery (personal, business, policies, leftovers), planning (conflicts, free space, cloud-only), and the copier: hash mismatch, source changed mid-copy, race on the destination name, download failure, cancellation and re-runs. CLI and translation tests are included too.
-* **Integration tests on the real file system** (NTFS temp folders) cover Vietnamese file names, paths over 260 characters, timestamps and read-only attributes, junctions not followed, the log format, and refusal to overwrite or delete.
-* **Cloud-files integration tests** register a real Windows sync root in a temp folder with a minimal Cloud Files API provider. They create genuine cloud-only placeholders, then check that scanning does not download them, that the tool downloads (hydrates) them on request, and that the copy is byte-identical. This runs without any Microsoft account.
+* **Unit tests** run against an in-memory file system. They cover:
+  * discovery (personal and business accounts, policies, leftover folders);
+  * planning (name clashes, free space, cloud-only files);
+  * the copier: hash mismatch, source changed mid-copy, a race on the destination name, download failure, cancellation and re-runs.
+* **Integration tests** run on real NTFS folders. They cover Vietnamese file names, paths over 260 characters, timestamps and attributes, junctions, the log format, and refusal to overwrite or delete.
+* **Cloud Files tests** register a real Windows sync root in a temporary folder and create genuine cloud-only placeholders. They check that scanning never downloads, that downloading on request works, and that the copy is byte-identical. No Microsoft account is involved.
 
-### Not tested automatically: needs a real OneDrive account
+### Not covered by automated tests
 
-No test signs in to OneDrive. Before trusting the tool with important data on a real account, check by hand:
+No test signs in to OneDrive. If you try the tool on a real account, the most useful reports cover:
 
-1. Personal account with Desktop/Documents backup **on**: `ofr scan` shows the folders as "redirected", and preview and copy work.
-2. Backup **turned off** with files left in OneDrive: the folders show as "left in OneDrive".
-3. Files that are "online-only" in Explorer: shown as cloud-only and skipped by default. With the download option they are downloaded and copied.
-4. OneDrive paused or not running: downloads fail cleanly and are reported in the log.
-5. A work/school account: reported as not supported, nothing copied.
-6. A non-English Windows where the folder in OneDrive has a localised name (for example `Tài liệu`). Automatic detection uses the English names; use **Choose folders manually** if it is not found.
+1. backup **on**;
+2. backup turned **off** with files left in OneDrive;
+3. online-only files, with and without the download option;
+4. OneDrive paused or not running;
+5. a work or school account;
+6. a non-English Windows.
+
+Please report results in an issue.
 
 ## Build from source
 
-Requires the .NET 10 SDK on Windows.
+You need the .NET 10 SDK on Windows.
 
-```
+```powershell
 dotnet test
 pwsh build/publish.ps1 -Version 0.1.0     # -> artifacts/OneDriveFolderRestore-0.1.0-win-x64.zip
 ```
 
-Layout: `src/OneDriveFolderRestore.Core` (all logic) · `src/OneDriveFolderRestore.App` (WinForms) · `src/OneDriveFolderRestore.Cli` (`ofr`) · `tests/`.
+The code is laid out as follows:
 
-License: [MIT](LICENSE). Security reports: [SECURITY.md](SECURITY.md). Not affiliated with Microsoft. "OneDrive" is a trademark of Microsoft and is used only to say what the tool works with.
+| Path | Contents |
+|---|---|
+| `src/OneDriveFolderRestore.Core` | all logic |
+| `src/OneDriveFolderRestore.App` | WinForms window |
+| `src/OneDriveFolderRestore.Cli` | `ofr` command line |
+| `tests/` | unit, integration and Cloud Files tests |
+
+## Contributing, bugs and security
+
+* Bugs and questions: [open an issue](https://github.com/Gynzrt/onedrive-folder-restore/issues/new/choose). Please remove personal file names and paths from logs before you post them.
+* Code: see [CONTRIBUTING.md](CONTRIBUTING.md).
+* Security problems: report them privately, as described in [SECURITY.md](SECURITY.md).
+
+License: [MIT](LICENSE). This project is not affiliated with or endorsed by Microsoft. "OneDrive" and "Windows" are trademarks of Microsoft and are used here only to say what the tool works with.
 
 ---
 
 ## Tiếng Việt
 
-Công cụ nhỏ, chạy ngay không cần cài, để **copy** Desktop, Documents, Pictures đang nằm trong OneDrive về lại máy. Tính năng "Sao lưu thư mục" của Windows (Known Folder Move) thường chuyển các thư mục này vào OneDrive. Khi tắt tính năng đó, file hay bị bỏ lại trong OneDrive, có file chỉ còn trên mây. Công cụ này đưa chúng về an toàn.
+**OneDrive Folder Restore** là công cụ miễn phí, chạy ngay không cần cài. Nó **copy** Desktop, Documents, Pictures đang nằm trong OneDrive về lại máy:
 
-Công cụ **không bao giờ xoá, di chuyển hay ghi đè** file nào, và **không đổi cài đặt OneDrive hay Windows**.
+* xem trước từng file trước khi làm;
+* kiểm tra mỗi bản copy bằng SHA-256;
+* **không xoá, không ghi đè** file nào;
+* **không đổi cài đặt** OneDrive hay Windows.
 
-### Tải và chạy
+**Nên thử cách của Microsoft trước:** nếu tính năng "Sao lưu thư mục" vẫn đang bật, vào OneDrive → Cài đặt → Đồng bộ và sao lưu → Quản lý sao lưu, rồi tắt thư mục. OneDrive sẽ hỏi bạn muốn giữ file *chỉ trên máy* hay *chỉ trong OneDrive*. Công cụ này dành cho các trường hợp sau:
 
-1. Tải `OneDriveFolderRestore-<phiên bản>-win-x64.zip` ở mục [Releases](../../releases).
-2. Giải nén ra đâu cũng được. Không cần cài gì, kể cả .NET.
-3. Mở `OneDriveFolderRestore.exe` (cửa sổ) hoặc `ofr.exe` (dòng lệnh).
+* file đã nằm lại trong OneDrive;
+* máy đã có file trùng tên;
+* bạn muốn xem trước và có bản copy được kiểm tra trước khi động vào bất cứ thứ gì.
 
-File chưa ký số nên SmartScreen có thể cảnh báo. Bấm **Thông tin thêm → Vẫn chạy**, hoặc kiểm tra mã SHA-256 trước.
+**Cách dùng:**
 
-### Cách dùng (cửa sổ)
+1. Tải `OneDriveFolderRestore-<phiên bản>-win-x64.zip` ở mục [Releases](https://github.com/Gynzrt/onedrive-folder-restore/releases/latest), giải nén, rồi mở `OneDriveFolderRestore.exe`. Bấm nút **Tiếng Việt** để đổi ngôn ngữ.
+2. **1. Quét (chỉ đọc)**: xem thư mục nào nằm trong OneDrive, có bao nhiêu file, bao nhiêu file chỉ có trên mây, bao nhiêu file trùng tên.
+3. Chọn cách xử lý file trùng tên:
+   * **Giữ cả hai** (khuyên dùng): bản từ OneDrive được lưu thành `tên (OneDrive).đuôi`;
+   * **Bỏ qua**: chỉ giữ file đang có trên máy.
+4. **2. Xem trước (chạy thử)**: xem danh sách từng file, không ghi gì.
+5. **3. Copy**: xác nhận rồi chờ kết quả. Nhật ký nằm ở `%LOCALAPPDATA%\OneDriveFolderRestore\logs\`.
 
-1. **Quét (chỉ đọc)**: tìm thư mục nằm trong OneDrive, đếm file, dung lượng, file chỉ trên mây và file trùng tên. Chỉ đọc thông tin, không mở nội dung.
-2. **Xem trước (chạy thử)**: liệt kê từng file sẽ được xử lý ra sao. Không ghi gì.
-3. **Copy**: hỏi xác nhận (mặc định là Không), rồi copy có kiểm tra và ghi nhật ký.
+**Lưu ý:**
 
-**Chọn thư mục thủ công…** dùng khi muốn copy một cặp thư mục bất kỳ.
-
-### Cam kết an toàn
-
-* **Không ghi đè**: file mới luôn được tạo mới. Nếu tên đã có, công cụ không ghi lên.
-* **Không xoá**: chỉ xoá file tạm `*.ofr-partial` do chính nó tạo ra.
-* **Kiểm tra SHA-256**: băm khi đọc, đọc lại file đã ghi để băm lần nữa, và kiểm tra file gốc không đổi giữa chừng.
-* **Trùng tên**: chọn **Giữ cả hai** (mặc định, bản OneDrive lưu thành `tên (OneDrive).đuôi`) hoặc **Bỏ qua**. Nội dung giống hệt thì không copy. Chạy lại nhiều lần cũng không sinh file thừa.
-* **File chỉ có trên mây**: nhận ra qua thuộc tính, quét không làm tải file. Mặc định bỏ qua. Bật **Tải các file chỉ có trên mây về trước** thì công cụ tải qua Cloud Files API của Windows, kiểm tra lại rồi mới copy.
-* **Nhật ký**: `%LOCALAPPDATA%\OneDriveFolderRestore\logs\`, mỗi file một dòng JSON kèm hai mã SHA-256.
-* **Chỉ đọc** Registry và đường dẫn thư mục. Không tắt, tạm dừng hay cấu hình lại OneDrive.
-* **Tài khoản công ty/trường học** hoặc máy có chính sách quản trị: báo "không hỗ trợ" và không đụng tới.
-* **Thiếu chỗ trống**: chặn copy nếu ổ đích còn dưới 512 MB sau khi copy.
-
-### Chưa làm trong bản này
-
-* Không tự tắt "Sao lưu thư mục" hay trả vị trí Desktop/Documents về máy. Việc này làm trong OneDrive → Cài đặt → Đồng bộ và sao lưu → Quản lý sao lưu.
-* Không xoá bản còn lại trong OneDrive.
-* Không hỗ trợ tài khoản công ty/trường học.
-* Tự nhận thư mục theo tên tiếng Anh (`Desktop`, `Documents`, `Pictures`). Nếu thư mục trong OneDrive có tên tiếng Việt, dùng **Chọn thư mục thủ công**.
-
-Kiểm thử tự động không đăng nhập tài khoản OneDrive nào. Các bước cần tự kiểm tra trên tài khoản thật nằm ở mục *Not tested automatically* phía trên.
+* Công cụ **không** tự tắt sao lưu thư mục của OneDrive và **không** đổi vị trí Desktop/Documents/Pictures của Windows. Việc đó bạn tự làm trong cài đặt OneDrive.
+* Chỉ hỗ trợ tài khoản OneDrive cá nhân.
+* Thư mục có tên tiếng Việt trong OneDrive thì dùng **Chọn thư mục thủ công**.
+* File chưa ký số nên SmartScreen có thể cảnh báo. Hãy so mã SHA-256 trên trang Release trước khi bấm **Vẫn chạy**.

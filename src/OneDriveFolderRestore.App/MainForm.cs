@@ -186,9 +186,9 @@ internal sealed class MainForm : Form
         folderList.Columns.Add(text["Status"], Px(120));
 
         fileList.Columns.Clear();
-        fileList.Columns.Add(text["Status"], Px(230));
-        fileList.Columns.Add(text["From"], Px(430));
-        fileList.Columns.Add(text["To"], Px(400));
+        fileList.Columns.Add(text["Status"], Px(290));
+        fileList.Columns.Add(text["From"], Px(400));
+        fileList.Columns.Add(text["To"], Px(370));
     }
 
     private int Px(int logical) => LogicalToDeviceUnits(logical);

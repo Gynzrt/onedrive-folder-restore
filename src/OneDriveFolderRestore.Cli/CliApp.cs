@@ -164,6 +164,10 @@ internal sealed class CliApp(RestoreService service, TextWriter output, TextRead
 
         var skipped = plan.Items.Count - plan.CopyCount;
         output.WriteLine(text.Format("PlanSummary", plan.CopyCount, Strings.Bytes(plan.CopyBytes), plan.DownloadCount, Strings.Bytes(plan.DownloadBytes), skipped));
+        if (plan.CompareFirstCount > 0)
+        {
+            output.WriteLine(text.Format("PlanCompareNote", plan.CompareFirstCount));
+        }
         foreach (var (blocker, detail) in plan.Blockers)
         {
             output.WriteLine($"x {text["Blocked"]} " + (blocker == PlanBlocker.NotEnoughFreeSpace

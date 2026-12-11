@@ -336,6 +336,11 @@ internal sealed class MainForm : Form
         var blockers = current.Blockers.Select(b => text["Blocked"] + " " + (b.Blocker == PlanBlocker.NotEnoughFreeSpace
             ? text.Format("NotEnoughSpace", b.Detail, Strings.Bytes(current.Drives.First(d => d.Root == b.Detail).RequiredBytes + current.Options.ReserveBytes), Strings.Bytes(current.Drives.First(d => d.Root == b.Detail).AvailableBytes))
             : text.Format("UnsupportedFolder", b.Detail)));
+        if (current.CompareFirstCount > 0)
+        {
+            summary += " " + text.Format("PlanCompareNote", current.CompareFirstCount);
+        }
+
         status.Text = string.Join(System.Environment.NewLine, blockers.Prepend(summary));
     }
 

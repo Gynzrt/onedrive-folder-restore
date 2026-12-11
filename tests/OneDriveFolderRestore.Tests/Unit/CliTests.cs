@@ -72,8 +72,20 @@ public class CliTests
 
         Assert.Equal(CliApp.ExitOk, code);
         Assert.Contains("[Will copy]", output);
+        Assert.DoesNotContain("compared by SHA-256", output);
         Assert.Equal(before, fs.Files.Count);
         Assert.False(fs.DirectoryExists(Dst));
+    }
+
+    [Fact]
+    public void Plan_explains_that_same_size_files_are_compared_first()
+    {
+        fs.AddFile(Src + @"\a.txt", "a");
+        fs.AddFile(Dst + @"\a.txt", "b");
+
+        var (_, output) = Run(string.Empty, "plan", "--lang", "en");
+
+        Assert.Contains("1 of these already exist on this PC with the same size", output);
     }
 
     [Fact]

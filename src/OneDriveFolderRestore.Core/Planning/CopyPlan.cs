@@ -75,5 +75,11 @@ public sealed record CopyPlan(
 
     public long DownloadBytes => Items.Where(i => i.NeedsDownload).Sum(i => i.File.Source.Length);
 
+    /// <summary>
+    /// Files whose name (or a "(OneDrive n)" name) already exists with the same size. The scan reads
+    /// no content, so these are compared by SHA-256 during the copy and skipped when identical.
+    /// </summary>
+    public int CompareFirstCount => Items.Count(i => i.CompareBeforeCopy);
+
     public int Count(PlannedAction action) => Items.Count(i => i.Action == action);
 }

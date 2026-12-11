@@ -52,6 +52,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ofr scan exited with $LASTEXITCODE" }
           & $exe.FullName --bogus
           if ($LASTEXITCODE -ne 2) { throw "expected usage error exit code 2, got $LASTEXITCODE" }
+          # The expected exit code 2 must not become the step's own exit code.
+          $global:LASTEXITCODE = 0
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

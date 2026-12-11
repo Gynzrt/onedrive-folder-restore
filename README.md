@@ -59,7 +59,7 @@ These are enforced in code and covered by tests:
 | Work/school and managed PCs | Work or school OneDrive accounts, and folders under admin policies such as `KFMSilentOptIn` or `KFMBlockOptOut`, are detected and reported as **not supported**. The tool does not touch them. |
 | Free space | The copy is blocked if any target drive would have less than 512 MB left. Downloads count on both the OneDrive drive and the destination drive. |
 
-Also skipped: `desktop.ini`, `thumbs.db`, Office lock files `~$*`, and directory junctions or symlinks. Junctions are never followed.
+Also skipped: `desktop.ini`, `thumbs.db` and Office lock files `~$*`. Directory junctions and directory symlinks inside the OneDrive folder are never followed. A symbolic link to a *file* is read through, so its target's content is copied as a normal file.
 
 ## What the tool does *not* do (yet)
 
